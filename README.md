@@ -6,7 +6,7 @@
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 
-超星学习通刷课、作业、考试辅助工具。用兼容 OpenAI 接口的大模型自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
+超星学习通刷课、作业、考试辅助工具。接入大模型自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
 
 ![界面预览](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/preview.png)
 
