@@ -67,6 +67,22 @@ def prepare_runtime():
                 except Exception:
                     pass
         # 防止浏览器缓存旧界面
+        eng_src = os.path.join(bundle_dir(), 'engine')
+        eng_dst = os.path.join(data, 'engine')
+        if os.path.isdir(eng_src):
+            for root, _, files in os.walk(eng_src):
+                rel = os.path.relpath(root, eng_src)
+                out = os.path.join(eng_dst, rel) if rel != '.' else eng_dst
+                os.makedirs(out, exist_ok=True)
+                for name in files:
+                    s = os.path.join(root, name)
+                    d = os.path.join(out, name)
+                    try:
+                        if os.path.exists(d) and os.path.getsize(d) == os.path.getsize(s):
+                            continue
+                        shutil.copyfile(s, d)
+                    except Exception:
+                        pass
     tpl = os.path.join(data, 'config_template.ini')
     cfg = os.path.join(data, 'config.ini')
     if not os.path.exists(cfg) and os.path.exists(tpl):
@@ -87,6 +103,9 @@ def run_worker(script, args):
     if not os.path.exists(path):
         sys.stderr.write('找不到脚本: %s\n' % path)
         return 2
+    script_dir = os.path.dirname(path)
+    if script_dir not in sys.path:
+        sys.path.insert(0, script_dir)
     sys.argv = [path] + list(args)
     try:
         runpy.run_path(path, run_name='__main__')

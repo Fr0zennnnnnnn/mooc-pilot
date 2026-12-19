@@ -130,6 +130,45 @@ def write_ini(updates):
     open(path, 'w', encoding='utf-8', newline='\n').write('\n'.join(out) + '\n')
 
 
+def ensure_tiku_config():
+    """让引擎走本地代理，用户只需填写 API Key。"""
+    path = config_path()
+    if not os.path.exists(path):
+        return
+    lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    wanted = {
+        "provider": "AI",
+        "endpoint": "http://127.0.0.1:8765/v1",
+        "key": "sk-local",
+        "model": "qwen-plus",
+    }
+    section = None
+    seen = set()
+    out = []
+    for line in lines:
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if section == "tiku":
+                for k, v in wanted.items():
+                    if k not in seen:
+                        out.append("%s=%s" % (k, v))
+            section = s[1:-1].strip().lower()
+            out.append(line)
+            continue
+        if section == "tiku" and s and not s.startswith((";", "#")) and "=" in s:
+            k = s.split("=", 1)[0].strip()
+            if k in wanted:
+                out.append("%s=%s" % (k, wanted[k]))
+                seen.add(k)
+                continue
+        out.append(line)
+    if section == "tiku":
+        for k, v in wanted.items():
+            if k not in seen:
+                out.append("%s=%s" % (k, v))
+    open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
+
+
 def read_key():
     p = os.path.join(STATE['data'], 'apikey.txt')
     try:
@@ -190,8 +229,8 @@ def start_job(script, args, name):
         j = STATE['job']
         if j and j['proc'].poll() is None:
             return {'ok': False, 'error': '已有任务在运行：%s' % j['name']}
-        if script == 'launcher.py' and not os.path.exists(os.path.join(STATE['data'], 'chaoxing.exe')):
-            return {'ok': False, 'error': '未找到 chaoxing.exe，请先把它放入数据目录'}
+        if script == 'launcher.py' and not os.path.exists(os.path.join(STATE['data'], 'engine', 'main.py')) and not os.path.exists(os.path.join(os.path.dirname(STATE['data']), 'engine', 'main.py')):
+            return {'ok': False, 'error': '未找到内置刷课引擎，请重新下载完整发布包'}
         log = new_log(name)
         cmd = exe_cmd(script, args)
         cwd = STATE['data']
@@ -255,7 +294,9 @@ def api_state():
     cfg = read_ini()
     key = read_key()
     j = job_status()
-    chaoxing = os.path.join(STATE['data'], 'chaoxing.exe')
+    engine = os.path.join(STATE['data'], 'engine', 'main.py')
+    if not os.path.exists(engine):
+        engine = os.path.join(os.path.dirname(STATE['data']), 'engine', 'main.py')
 
     def clean(v, bad):
         return '' if v in bad else v
@@ -274,8 +315,7 @@ def api_state():
         },
         'has_key': bool(key),
         'key_masked': mask(key),
-        'chaoxing_exists': os.path.exists(chaoxing),
-        'chaoxing_size_mb': round(os.path.getsize(chaoxing) / 1048576.0, 1) if os.path.exists(chaoxing) else 0,
+        'engine_ready': os.path.exists(engine),
         'bank_share': settings().get('bank_share', True),
         'job': j,
     }
@@ -360,12 +400,14 @@ class Handler(BaseHTTPRequestHandler):
                 write_ini(upd)
                 if 'apikey' in b and str(b['apikey']).strip():
                     write_key(b['apikey'])
+                ensure_tiku_config()
                 s = settings()
                 if 'bank_share' in b:
                     s['bank_share'] = bool(b['bank_share'])
                 save_settings(s)
                 return self._send(200, {'ok': True, 'state': api_state()})
             if u.path == '/api/start':
+                ensure_tiku_config()
                 return self._send(200, start_job('launcher.py', [], '刷课'))
             if u.path == '/api/stop':
                 return self._send(200, stop_job())
@@ -386,14 +428,6 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     return self._send(200, {'ok': False, 'error': '不支持的命令'})
                 return self._send(200, run_quick('question_bank.py', args))
-            if u.path == '/api/choose_exe':
-                p = str(b.get('path', '')).strip().strip('"')
-                if not p or not os.path.isfile(p):
-                    return self._send(200, {'ok': False, 'error': '路径不存在，请确认 chaoxing.exe 的完整路径'})
-                dst = os.path.join(STATE['data'], 'chaoxing.exe')
-                import shutil
-                shutil.copyfile(p, dst)
-                return self._send(200, {'ok': True, 'state': api_state()})
             if u.path == '/api/open_folder':
                 os.startfile(STATE['data'])  # noqa
                 return self._send(200, {'ok': True})

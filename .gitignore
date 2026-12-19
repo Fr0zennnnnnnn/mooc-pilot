@@ -47,3 +47,4 @@ gui_settings.json
 !src/gui.html
 
 !docs/preview.png
+build/

@@ -5,3 +5,12 @@ opencv-python
 pillow
 playwright
 pypdf
+pyaes
+loguru
+tqdm
+httpx
+openai
+fonttools
+requests
+tenacity
+lxml

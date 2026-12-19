@@ -70,14 +70,11 @@
     <div class="card">
       <h2>运行环境</h2>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <span class="pill"><i class="dot" id="dotExe"></i><span id="exeText">检测 chaoxing.exe</span></span>
+        <span class="pill"><i class="dot" id="dotExe"></i><span id="exeText">检测内置引擎</span></span>
         <span class="pill"><i class="dot" id="dotKey"></i><span id="keyText">检测 API Key</span></span>
         <span class="pill"><i class="dot" id="dotCfg"></i><span id="cfgText">检测账号</span></span>
       </div>
-      <label>chaoxing.exe 路径（本地已有则填入导入）</label>
-      <input id="exePath" type="text" placeholder="例如 D:\tools\chaoxing.exe">
       <div class="actions">
-        <button onclick="chooseExe()">导入 chaoxing.exe</button>
         <button onclick="openFolder()">打开数据目录</button>
       </div>
       <div class="hint">数据目录：<span id="dataDir" style="word-break:break-all"></span></div>
@@ -86,7 +83,7 @@
         <button class="primary" id="btnStart" onclick="start()">开始刷课</button>
         <button class="danger" id="btnStop" onclick="stop()" disabled>停止</button>
       </div>
-      <div class="hint" id="runHint">点击开始后会自动启动本地模型代理与 chaoxing.exe，窗口可保持后台运行。</div>
+      <div class="hint" id="runHint">点击开始后会自动启动本地模型代理与内置刷课引擎，窗口可保持后台运行。</div>
       <div class="log" id="log">等待启动...</div>
     </div>
   </div>
@@ -132,12 +129,12 @@ function applyState(s){
   $('keyText').textContent = s.has_key ? 'API Key 已设置' : 'API Key 未设置';
   $('dotCfg').className = 'dot ' + (c.username ? 'ok' : 'bad');
   $('cfgText').textContent = c.username ? '账号已设置' : '账号未设置';
-  $('dotExe').className = 'dot ' + (s.chaoxing_exists ? 'ok' : 'bad');
-  $('exeText').textContent = s.chaoxing_exists ? ('chaoxing.exe ' + s.chaoxing_size_mb + ' MB') : '缺少 chaoxing.exe';
+  $('dotExe').className = 'dot ' + (s.engine_ready ? 'ok' : 'bad');
+  $('exeText').textContent = s.engine_ready ? '内置引擎已就绪' : '内置引擎缺失';
   const running = s.job && s.job.running;
   $('btnStart').disabled = !!running;
   $('btnStop').disabled = !running;
-  $('runHint').textContent = running ? ('正在运行：' + s.job.name) : (s.job && s.job.code !== undefined && s.job.code !== null && s.job.code !== 0 ? ('上次任务已结束，退出码 ' + s.job.code) : '点击开始后会自动启动本地模型代理与 chaoxing.exe。');
+  $('runHint').textContent = running ? ('正在运行：' + s.job.name) : (s.job && s.job.code !== undefined && s.job.code !== null && s.job.code !== 0 ? ('上次任务已结束，退出码 ' + s.job.code) : '点击开始后会自动启动本地模型代理与内置刷课引擎。');
   if (running || (s.job && s.job.id && s.job.id !== lastJobId)) { if (s.job && s.job.id !== lastJobId) { lastJobId = s.job.id; logOffset = 0; $('log').textContent = ''; } }
 }
 async function refresh(){ try{ applyState(await api('/api/state')); }catch(e){} }
@@ -147,10 +144,6 @@ async function save(){
     use_cookies:$('use_cookies').checked, bank_share:$('bank_share').checked};
   const r = await api('/api/config', body);
   if(r.ok){ $('password').value=''; $('apikey').value=''; applyState(r.state); toast('配置已保存'); } else toast(r.error||'保存失败');
-}
-async function chooseExe(){
-  const r = await api('/api/choose_exe', {path:$('exePath').value});
-  if(r.ok){ applyState(r.state); toast('已导入 chaoxing.exe'); } else toast(r.error||'导入失败');
 }
 async function openFolder(){ try{ await api('/api/open_folder', {}); }catch(e){} }
 async function start(){

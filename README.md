@@ -26,12 +26,10 @@
 
 1. 到 [Releases](https://github.com/Fr0zennnnnnnn/mooc-pilot/releases/latest) 下载 `mooc-pilot-v1.0.0-win64.zip` 并解压
 2. 双击 `mooc-pilot.exe`，浏览器自动打开控制台
-3. 填写学习通账号、密码、千问 API Key 并保存；导入自己的 `chaoxing.exe`
+3. 填写学习通账号、密码、千问 API Key 并保存
 4. 点击「开始刷课」
 
 所有配置、题库和日志保存在程序旁的 `data\` 目录，卸载时删除文件夹即可。
-
-> `chaoxing.exe` 为第三方程序，仓库不附带，需要自行准备。
 
 ### 命令行版（需 Python 3.10+）
 
@@ -41,7 +39,7 @@ cd mooc-pilot
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy src\config_template.ini src\config.ini
-# 填写 src\config.ini，写入 src\apikey.txt，把 chaoxing.exe 放进 src\
+# 填写 src\config.ini，写入 src\apikey.txt
 .venv\Scripts\python.exe src\launcher.py
 ```
 
@@ -52,7 +50,7 @@ copy src\config_template.ini src\config.ini
 | 区域 | 作用 |
 |---|---|
 | 基础配置 | 账号、API Key、课程 ID、倍速、并发数、cookies 登录、众包开关 |
-| 运行环境 | 检测依赖是否就绪，导入 `chaoxing.exe` |
+| 运行环境 | 检测内置刷课引擎、API Key 与账号配置 |
 | 启动 | 开始 / 停止刷课，实时日志 |
 | 本地题库 | 统计、搜索、导出 Markdown / JSONL |
 
@@ -79,7 +77,7 @@ copy src\config_template.ini src\config.ini
 | 脚本（`src/`） | 作用 |
 |---|---|
 | `mooc_pilot.py` / `gui_server.py` | 桌面版入口与本地控制台 |
-| `launcher.py` | 启动本地代理与 `chaoxing.exe` |
+| `launcher.py` | 启动本地代理与内置刷课引擎 |
 | `vl_proxy.py` | 千问 OpenAI 兼容代理，含采样投票 |
 | `answer_guard.py` | 投票共识、待确认清单、提交规则检查 |
 | `homework.py` / `homework_run.py` | 作业解析与自动作答 |
@@ -88,6 +86,7 @@ copy src\config_template.ini src\config.ini
 | `bank_sync.py` / `bank_server.py` | 众包题库客户端与服务端 |
 | `fetch_works.py` | 按 `CX_COURSE` 抓取章节测验页面 |
 | `exam_*.py` | 考试相关脚本 |
+| `engine/` | 内置刷课引擎（源自 Samueli924/chaoxing，GPL-3.0） |
 
 ```powershell
 # 以下命令在 src 目录执行
@@ -121,4 +120,5 @@ powershell -ExecutionPolicy Bypass -File build_win.ps1   # 重新打包桌面版
 ## 说明
 
 - 仓库只包含通用源码，`config.ini`、`apikey.txt`、`cookies.txt`、`题库.db`、答题记录、抓取页面等均已被 `.gitignore` 排除
+- 刷课引擎位于 `engine/`，基于开源项目 [Samueli924/chaoxing](https://github.com/Samueli924/chaoxing)（GPL-3.0）并做了打包适配，遵循 GPL-3.0 协议，详见 `engine/LICENSE`
 - 本项目仅供学习交流与个人自动化研究使用，请遵守超星平台用户协议及所在学校的相关规定
