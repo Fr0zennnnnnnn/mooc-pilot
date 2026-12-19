@@ -8,7 +8,7 @@
 
 超星学习通刷课、作业、考试辅助工具。接入大模型自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
 
-![界面预览](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/preview.png)
+![界面预览](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/preview.png?v=20261219)
 
 ## 特性
 
@@ -49,7 +49,7 @@ copy src\config_template.ini src\config.ini
 
 | 区域 | 作用 |
 |---|---|
-| 基础配置 | 账号、API Key、课程 ID、倍速、并发数、cookies 登录、众包开关 |
+| 基础配置 | 账号、API Key、课程 ID、倍速、并发数、自动提交、cookies 登录、众包开关 |
 | 运行环境 | 检测内置刷课引擎、API Key 与账号配置 |
 | 启动 | 开始 / 停止刷课，实时日志 |
 | 本地题库 | 统计、搜索、导出 Markdown / JSONL |
@@ -64,8 +64,8 @@ copy src\config_template.ini src\config.ini
 |---|---|---|
 | `DASHSCOPE_API_KEY` | 空 | 大模型 API Key，未设置时读取 `apikey.txt` |
 | `CX_API_URL` | 空 | 自定义 OpenAI 兼容接口地址（不填用默认兼容地址） |
-| `CX_VL_MODEL` | qwen3-vl-plus | 视觉模型名 |
-| `CX_TEXT_MODEL` | qwen-plus | 文本模型名 |
+| `CX_VL_MODEL` | 内置默认 | 视觉模型名 |
+| `CX_TEXT_MODEL` | 内置默认 | 文本模型名 |
 | `CX_SAMPLE_N` | 3 | 每题采样次数（1~5） |
 | `CX_LOW_CONF_ACTION` | skip | 低置信度处理：`skip` 跳过 / `best` 取最高票 |
 | `CX_HW_MATERIALS` | 1 | 0 关闭课程资料检索 |

@@ -27,7 +27,7 @@ def app_root():
 
 
 def data_dir():
-    """运行期数据目录：配置、apikey、题库、chaoxing.exe 都放这里。"""
+    """运行期数据目录：配置、apikey、题库等运行数据都放这里。"""
     if is_frozen():
         return os.path.join(app_root(), 'data')
     return os.path.join(app_root(), 'src')

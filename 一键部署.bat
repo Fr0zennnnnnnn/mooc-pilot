@@ -57,7 +57,7 @@ echo 接下来请手动做 3 件事：
 echo   1. 编辑 src\config.ini      填你自己的学习通手机号和密码
 echo      （或者运行 .venv\Scripts\python.exe src\导出cookies.py 生成 src\cookies.txt）
 echo   2. 编辑 src\apikey.txt      粘贴你的千问 API Key（一行）
-echo   3. 把 chaoxing.exe 放进 src\ 目录（第三方程序，不在仓库内）
+echo   3. 无需额外刷课程序，内置引擎已随项目提供
 echo.
 echo 完成后双击 开始刷课.bat 即可启动。
 echo ============================================
