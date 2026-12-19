@@ -55,7 +55,7 @@
   <!-- tag pills -->
   <g transform="translate(72,262)" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="600">
     <rect x="0" y="0" width="78" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="39" y="19" fill="#e2e8f0" text-anchor="middle">Python</text>
-    <rect x="90" y="0" width="66" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="123" y="19" fill="#e2e8f0" text-anchor="middle">Qwen</text>
+    <rect x="90" y="0" width="66" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="123" y="19" fill="#e2e8f0" text-anchor="middle">LLM</text>
     <rect x="168" y="0" width="58" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="197" y="19" fill="#e2e8f0" text-anchor="middle">RAG</text>
     <rect x="238" y="0" width="78" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="277" y="19" fill="#e2e8f0" text-anchor="middle">SQLite</text>
     <rect x="328" y="0" width="102" height="28" rx="14" fill="#ffffff" fill-opacity="0.08"/><text x="379" y="19" fill="#e2e8f0" text-anchor="middle">Playwright</text>

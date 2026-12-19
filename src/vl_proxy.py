@@ -1,13 +1,16 @@
 # -*- coding: utf-8 -*-
 """
-chaoxing 题库代理：把程序发来的题目（含 <img> 图片公式）喂给千问视觉模型，
+chaoxing 题库代理：把程序发来的题目（含 <img> 图片公式）喂给视觉大模型，
 再把答案包装成程序认识的 OpenAI 格式返回。
 
 启动：python vl_proxy.py            （默认 127.0.0.1:8765）
-程序侧：endpoint=http://127.0.0.1:8765/v1  key=sk-local  model=qwen-plus
+程序侧：endpoint=http://127.0.0.1:8765/v1  key=sk-local  model=任意名称
 
 环境变量（都有默认值）：
   DASHSCOPE_API_KEY    API key；不设则读取脚本同目录的 apikey.txt
+  CX_API_URL           可选，OpenAI 兼容接口地址；默认阿里云百炼兼容地址
+  CX_VL_MODEL          可选，视觉模型名；默认 qwen3-vl-plus
+  CX_TEXT_MODEL        可选，文本模型名；默认 qwen-plus
   CX_SAMPLE_N          每题独立采样次数，默认 3（1~5）。并发采样，耗时≈1 次调用
   CX_LOW_CONF_ACTION   多次采样结论不一致时怎么办：skip=不返回答案（默认，不盲填）、best=仍返回最高票
 低置信度的题会写进脚本同目录的 待确认题目.json / 待确认题目.md，等人工确认。
@@ -47,9 +50,9 @@ def _env_int(name, default):
 
 
 KEY = _load_key()
-VL_MODEL = 'qwen3-vl-plus'
-TEXT_MODEL = 'qwen-plus'
-API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+VL_MODEL = os.environ.get('CX_VL_MODEL') or 'qwen3-vl-plus'
+TEXT_MODEL = os.environ.get('CX_TEXT_MODEL') or 'qwen-plus'
+API_URL = os.environ.get('CX_API_URL') or 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
 # 多次采样投票（self-consistency）：CROSS_SAMPLE_N 次独立采样，只采纳一致的答案
 SAMPLE_N = max(1, min(5, _env_int('CX_SAMPLE_N', 3)))
 # 低置信度题的处理：skip=不返回答案（不自动提交）、best=仍返回最高票答案
@@ -61,7 +64,7 @@ LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), '代理日志.log
 
 IMG_RE = re.compile(r'<img[^>]+src=["\']?([^"\'\s>]+)', re.I)
 # 不走任何系统/环境代理：Windows 开了系统代理(Clash 127.0.0.1:7993)时，urllib 默认读注册表代理，
-# 会把下载超星图片/调千问也塞给 Clash，Clash 关闭时直接 WinError 10061、开着时绕远路
+# 会把下载超星图片/调大模型也塞给 Clash，Clash 关闭时直接 WinError 10061、开着时绕远路
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 TAG_RE = re.compile(r'<[^>]+>')
 TYPE_MAP = {'单选题': 'single', '多选题': 'multiple', '填空题': 'completion',

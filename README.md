@@ -6,7 +6,7 @@
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![platform](https://img.shields.io/badge/platform-Windows-lightgrey)
 
-超星学习通刷课、作业、考试辅助工具。用通义千问（Qwen）自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
+超星学习通刷课、作业、考试辅助工具。用兼容 OpenAI 接口的大模型自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
 
 ![界面预览](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/preview.png)
 
@@ -26,7 +26,7 @@
 
 1. 到 [Releases](https://github.com/Fr0zennnnnnnn/mooc-pilot/releases/latest) 下载 `mooc-pilot-v1.0.0-win64.zip` 并解压
 2. 双击 `mooc-pilot.exe`，浏览器自动打开控制台
-3. 填写学习通账号、密码、千问 API Key 并保存
+3. 填写学习通账号、密码、模型 API Key 并保存
 4. 点击「开始刷课」
 
 所有配置、题库和日志保存在程序旁的 `data\` 目录，卸载时删除文件夹即可。
@@ -62,7 +62,10 @@ copy src\config_template.ini src\config.ini
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `DASHSCOPE_API_KEY` | 空 | 千问 API Key，未设置时读取 `apikey.txt` |
+| `DASHSCOPE_API_KEY` | 空 | 大模型 API Key，未设置时读取 `apikey.txt` |
+| `CX_API_URL` | 空 | 自定义 OpenAI 兼容接口地址（不填用默认兼容地址） |
+| `CX_VL_MODEL` | qwen3-vl-plus | 视觉模型名 |
+| `CX_TEXT_MODEL` | qwen-plus | 文本模型名 |
 | `CX_SAMPLE_N` | 3 | 每题采样次数（1~5） |
 | `CX_LOW_CONF_ACTION` | skip | 低置信度处理：`skip` 跳过 / `best` 取最高票 |
 | `CX_HW_MATERIALS` | 1 | 0 关闭课程资料检索 |
@@ -78,7 +81,7 @@ copy src\config_template.ini src\config.ini
 |---|---|
 | `mooc_pilot.py` / `gui_server.py` | 桌面版入口与本地控制台 |
 | `launcher.py` | 启动本地代理与内置刷课引擎 |
-| `vl_proxy.py` | 千问 OpenAI 兼容代理，含采样投票 |
+| `vl_proxy.py` | 大模型 OpenAI 兼容代理，含采样投票 |
 | `answer_guard.py` | 投票共识、待确认清单、提交规则检查 |
 | `homework.py` / `homework_run.py` | 作业解析与自动作答 |
 | `course_materials.py` | 课程资料抓取与检索 |
