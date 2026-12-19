@@ -33,6 +33,18 @@
 
 ## 部署
 
+### 方式一：桌面版（推荐，无需装 Python）
+
+从 [Releases](https://github.com/Fr0zennnnnnnn/mooc-pilot/releases/latest) 下载 `mooc-pilot-v1.0.0-win64.zip`，解压后双击 `mooc-pilot.exe`，浏览器会自动打开控制台：
+
+1. 在「基础配置」填入学习通手机号、密码、通义千问 API Key，点击保存
+2. 把自己的 `chaoxing.exe` 路径填入「运行环境」并点击导入（会复制到程序旁边的 `data\` 目录）
+3. 点击「开始刷课」，下方日志窗口实时显示运行情况；停止按钮可随时结束
+
+配置、题库、日志都保存在 `data\` 目录，卸载时直接删除整个文件夹即可。
+
+### 方式二：脚本部署（需 Python 3.10+）
+
 从 [Releases](https://github.com/Fr0zennnnnnnn/mooc-pilot/releases/latest) 下载 `mooc-pilot-v1.0.0.zip`，解压后：
 
 1. 双击 `一键部署.bat`，会自动创建 `.venv`、安装依赖，并生成 `src\config.ini` 和空的 `src\apikey.txt`

@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mooc-pilot 控制台</title>
+<style>
+  :root{--bg:#0b1220;--card:#121b2e;--line:#233049;--text:#e6edf7;--muted:#8ea0bc;--brand:#5b8cff;--ok:#2ecc8f;--warn:#f5a623;--err:#ff6b6b;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#1b2c55 0%,transparent 60%),radial-gradient(900px 500px at 100% 0%,#2a1f55 0%,transparent 55%),#0b1220;color:var(--text);font:14px/1.6 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:960px;margin:0 auto;padding:28px 18px 60px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+  h1{font-size:22px;margin:0;letter-spacing:.5px}
+  h1 span{color:var(--brand)}
+  .ver{color:var(--muted);font-size:12px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0)),var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{font-size:15px;margin:0 0 12px;color:#fff}
+  label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+  input[type=text],input[type=password],input[type=number]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#0d1526;color:var(--text);outline:none}
+  input:focus{border-color:var(--brand)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chk{display:flex;align-items:center;gap:8px;margin-top:10px;color:#cfd9ea}
+  button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:13px;background:#1d2a44;color:var(--text);border:1px solid var(--line)}
+  button:hover{border-color:var(--brand)}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  button.danger{background:#3a1d24;border-color:#6b2b36;color:#ffb3bd}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#0d1526;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#555}
+  .dot.ok{background:var(--ok)} .dot.bad{background:var(--err)} .dot.warn{background:var(--warn)}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .log{background:#070c16;border:1px solid var(--line);border-radius:10px;padding:10px 12px;height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:12px/1.55 Consolas,"Courier New",monospace;color:#c8d6ea;margin-top:12px}
+  .out{background:#070c16;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:80px;max-height:240px;overflow:auto;white-space:pre-wrap;font:12px/1.55 Consolas,monospace;color:#c8d6ea;margin-top:10px}
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1b2a47;border:1px solid var(--brand);padding:8px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .ok-text{color:var(--ok)} .bad-text{color:var(--err)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>mooc-pilot <span>控制台</span></h1>
+    <div class="ver">v<span id="ver">1.0.0</span></div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>基础配置</h2>
+      <label>学习通手机号</label>
+      <input id="username" type="text" placeholder="手机号" autocomplete="off">
+      <label>密码 <span class="hint" id="pwHint"></span></label>
+      <input id="password" type="password" placeholder="留空表示不修改" autocomplete="new-password">
+      <label>通义千问 API Key <span class="hint" id="keyHint"></span></label>
+      <input id="apikey" type="password" placeholder="留空表示不修改" autocomplete="new-password">
+      <label>课程 ID（可选，多个用英文逗号隔开）</label>
+      <input id="course_list" type="text" placeholder="不填则使用学习通默认">
+      <div class="row">
+        <div><label>视频倍速（0.5 ~ 2）</label><input id="speed" type="number" step="0.5" min="0.5" max="2" value="1"></div>
+        <div><label>并发章节数</label><input id="jobs" type="number" step="1" min="1" max="10" value="4"></div>
+      </div>
+      <div class="chk"><input id="use_cookies" type="checkbox"><span>使用 cookies.txt 登录（忽略账号密码）</span></div>
+      <div class="chk"><input id="bank_share" type="checkbox"><span>参与众包题库（匿名上传题目结构，默认开启）</span></div>
+      <div class="actions"><button class="primary" onclick="save()">保存配置</button></div>
+      <div class="hint">配置保存在本机数据目录的 config.ini 与 apikey.txt，不会上传。</div>
+    </div>
+
+    <div class="card">
+      <h2>运行环境</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill"><i class="dot" id="dotExe"></i><span id="exeText">检测 chaoxing.exe</span></span>
+        <span class="pill"><i class="dot" id="dotKey"></i><span id="keyText">检测 API Key</span></span>
+        <span class="pill"><i class="dot" id="dotCfg"></i><span id="cfgText">检测账号</span></span>
+      </div>
+      <label>chaoxing.exe 路径（本地已有则填入导入）</label>
+      <input id="exePath" type="text" placeholder="例如 D:\tools\chaoxing.exe">
+      <div class="actions">
+        <button onclick="chooseExe()">导入 chaoxing.exe</button>
+        <button onclick="openFolder()">打开数据目录</button>
+      </div>
+      <div class="hint">数据目录：<span id="dataDir" style="word-break:break-all"></span></div>
+      <h2 style="margin-top:18px">启动</h2>
+      <div class="actions">
+        <button class="primary" id="btnStart" onclick="start()">开始刷课</button>
+        <button class="danger" id="btnStop" onclick="stop()" disabled>停止</button>
+      </div>
+      <div class="hint" id="runHint">点击开始后会自动启动本地模型代理与 chaoxing.exe，窗口可保持后台运行。</div>
+      <div class="log" id="log">等待启动...</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>本地题库</h2>
+    <div class="actions" style="margin-top:0">
+      <button onclick="bank('stats')">查看统计</button>
+      <button onclick="bank('export','md')">导出 Markdown</button>
+      <button onclick="bank('export','jsonl')">导出 JSONL</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input id="kw" type="text" placeholder="输入题干关键词搜索" style="flex:1">
+      <button onclick="bank('search')">搜索</button>
+    </div>
+    <div class="out" id="bankOut">题库为空时会在这里显示统计结果</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let state = null, logOffset = 0, timer = null, lastJobId = null;
+const $ = id => document.getElementById(id);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800);}
+async function api(path, body){
+  const r = await fetch(path, body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  return await r.json();
+}
+function applyState(s){
+  state = s;
+  $('ver').textContent = s.version;
+  $('dataDir').textContent = s.data_dir;
+  const c = s.config;
+  $('username').value = c.username || '';
+  $('course_list').value = c.course_list || '';
+  $('speed').value = c.speed || 1;
+  $('jobs').value = c.jobs || 4;
+  $('use_cookies').checked = !!c.use_cookies;
+  $('bank_share').checked = s.bank_share !== false;
+  $('pwHint').textContent = c.password ? '（已填写，留空不变）' : '（未填写）';
+  $('keyHint').textContent = s.has_key ? '（已保存 ' + s.key_masked + '）' : '（未填写）';
+  $('dotKey').className = 'dot ' + (s.has_key ? 'ok' : 'bad');
+  $('keyText').textContent = s.has_key ? 'API Key 已设置' : 'API Key 未设置';
+  $('dotCfg').className = 'dot ' + (c.username ? 'ok' : 'bad');
+  $('cfgText').textContent = c.username ? '账号已设置' : '账号未设置';
+  $('dotExe').className = 'dot ' + (s.chaoxing_exists ? 'ok' : 'bad');
+  $('exeText').textContent = s.chaoxing_exists ? ('chaoxing.exe ' + s.chaoxing_size_mb + ' MB') : '缺少 chaoxing.exe';
+  const running = s.job && s.job.running;
+  $('btnStart').disabled = !!running;
+  $('btnStop').disabled = !running;
+  $('runHint').textContent = running ? ('正在运行：' + s.job.name) : (s.job && s.job.code !== undefined && s.job.code !== null && s.job.code !== 0 ? ('上次任务已结束，退出码 ' + s.job.code) : '点击开始后会自动启动本地模型代理与 chaoxing.exe。');
+  if (running || (s.job && s.job.id && s.job.id !== lastJobId)) { if (s.job && s.job.id !== lastJobId) { lastJobId = s.job.id; logOffset = 0; $('log').textContent = ''; } }
+}
+async function refresh(){ try{ applyState(await api('/api/state')); }catch(e){} }
+async function save(){
+  const body = {username:$('username').value.trim(), password:$('password').value, apikey:$('apikey').value.trim(),
+    course_list:$('course_list').value.trim(), speed:parseFloat($('speed').value||'1'), jobs:parseInt($('jobs').value||'4'),
+    use_cookies:$('use_cookies').checked, bank_share:$('bank_share').checked};
+  const r = await api('/api/config', body);
+  if(r.ok){ $('password').value=''; $('apikey').value=''; applyState(r.state); toast('配置已保存'); } else toast(r.error||'保存失败');
+}
+async function chooseExe(){
+  const r = await api('/api/choose_exe', {path:$('exePath').value});
+  if(r.ok){ applyState(r.state); toast('已导入 chaoxing.exe'); } else toast(r.error||'导入失败');
+}
+async function openFolder(){ try{ await api('/api/open_folder', {}); }catch(e){} }
+async function start(){
+  const r = await api('/api/start', {});
+  if(!r.ok){ toast(r.error||'启动失败'); return; }
+  logOffset = 0; $('log').textContent=''; await refresh(); pollLogs();
+}
+async function stop(){ const r = await api('/api/stop', {}); toast(r.ok?'已停止':'停止失败'); await refresh(); }
+async function pollLogs(){
+  if(timer) return;
+  timer = setInterval(async ()=>{
+    try{
+      const r = await api('/api/logs?offset=' + logOffset);
+      if(r.text){ $('log').textContent += r.text; logOffset = r.offset; $('log').scrollTop = $('log').scrollHeight; }
+      if(!r.running){ clearInterval(timer); timer=null; refresh(); if(r.code!==undefined && r.code!==null) $('log').textContent += '\n[任务结束] 退出码 ' + r.code + '\n'; }
+    }catch(e){}
+  }, 900);
+}
+async function bank(cmd, arg){
+  const body = {cmd: cmd}; if(cmd==='search') body.arg = $('kw').value; if(cmd==='export') body.fmt = arg;
+  $('bankOut').textContent = '执行中...';
+  const r = await api('/api/bank', body);
+  $('bankOut').textContent = (r.output && r.output.trim()) ? r.output : (r.ok ? '完成' : (r.error || '失败'));
+  if(cmd==='export' && r.ok) toast('已导出到数据目录');
+}
+(async ()=>{ await refresh(); if(state && state.job && state.job.running){ logOffset=0; $('log').textContent=''; pollLogs(); } setInterval(refresh, 3000); })();
+</script>
+</body>
+</html>

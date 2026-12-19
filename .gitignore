@@ -43,3 +43,5 @@ chaoxing.exe
 venv/
 dist/
 *.zip
+gui_settings.json
+!src/gui.html
