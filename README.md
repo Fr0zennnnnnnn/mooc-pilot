@@ -1,4 +1,4 @@
-![mooc-pilot](docs/banner.svg)
+![mooc-pilot](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/banner.svg)
 
 ![tests](https://github.com/Fr0zennnnnnnn/mooc-pilot/actions/workflows/tests.yml/badge.svg)
 ![release](https://img.shields.io/github/v/release/Fr0zennnnnnnn/mooc-pilot)
@@ -8,7 +8,7 @@
 
 超星学习通刷课、作业、考试辅助工具。用通义千问（Qwen）自动答题，支持多采样投票、复核、课程资料检索、本地题库和众包题库。提供免安装 Python 的 Windows 桌面版。
 
-![界面预览](docs/preview.png)
+![界面预览](https://gcore.jsdelivr.net/gh/Fr0zennnnnnnn/mooc-pilot@main/docs/preview.png)
 
 ## 特性
 
