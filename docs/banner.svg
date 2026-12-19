@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="chaoxing-helper">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="mooc-pilot">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#0b1220"/>
@@ -31,7 +31,7 @@
   <!-- left: title block -->
   <g transform="translate(72,96)">
     <rect x="0" y="-34" width="46" height="6" rx="3" fill="url(#accent)"/>
-    <text x="0" y="34" font-family="'Segoe UI', 'Microsoft YaHei', Arial, sans-serif" font-size="66" font-weight="800" fill="#ffffff" letter-spacing="-1">chaoxing-helper</text>
+    <text x="0" y="34" font-family="'Segoe UI', 'Microsoft YaHei', Arial, sans-serif" font-size="66" font-weight="800" fill="#ffffff" letter-spacing="-1">mooc-pilot</text>
     <text x="2" y="86" font-family="'Microsoft YaHei', 'PingFang SC', 'Segoe UI', Arial, sans-serif" font-size="25" fill="#cbd5e1">超星学习通 · AI 自动答题 / 本地题库 / 众包题库</text>
     <text x="2" y="122" font-family="'Segoe UI', Arial, sans-serif" font-size="17" fill="#94a3b8">Multi-sample Voting · Verify · RAG · SQLite Question Bank · Crowdsourced Sync</text>
   </g>

@@ -2,10 +2,10 @@
 chcp 936 >nul
 setlocal
 cd /d "%~dp0"
-title chaoxing-helper 一键部署
+title mooc-pilot 一键部署
 
 echo ============================================
-echo    chaoxing-helper 一键部署
+echo    mooc-pilot 一键部署
 echo ============================================
 echo.
 

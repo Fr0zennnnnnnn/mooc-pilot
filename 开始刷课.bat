@@ -2,7 +2,7 @@
 chcp 936 >nul
 setlocal
 cd /d "%~dp0src"
-title chaoxing-helper
+title mooc-pilot
 set PYTHONIOENCODING=utf-8
 set PYTHONUTF8=1
 

@@ -1,7 +1,7 @@
-![chaoxing-helper](docs/banner.svg)
+![mooc-pilot](docs/banner.svg)
 
-![tests](https://github.com/Fr0zennnnnnnn/chaoxing-helper/actions/workflows/tests.yml/badge.svg)
-![license](https://img.shields.io/github/license/Fr0zennnnnnnn/chaoxing-helper)
+![tests](https://github.com/Fr0zennnnnnnn/mooc-pilot/actions/workflows/tests.yml/badge.svg)
+![license](https://img.shields.io/github/license/Fr0zennnnnnnn/mooc-pilot)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 
 配合 `chaoxing.exe` 使用的超星学习通作业、考试辅助脚本。通过本地代理调用通义千问（Qwen）完成答题，并提供本地题库和可选的众包题库同步。
@@ -33,7 +33,7 @@
 
 ## 部署
 
-从 [Releases](https://github.com/Fr0zennnnnnnn/chaoxing-helper/releases/latest) 下载 `chaoxing-helper-v1.0.0.zip`，解压后：
+从 [Releases](https://github.com/Fr0zennnnnnnn/mooc-pilot/releases/latest) 下载 `mooc-pilot-v1.0.0.zip`，解压后：
 
 1. 双击 `一键部署.bat`，会自动创建 `.venv`、安装依赖，并生成 `src\config.ini` 和空的 `src\apikey.txt`
 2. 编辑 `src\config.ini`，填写学习通手机号和密码；编辑 `src\apikey.txt`，粘贴千问 API Key（一行）
@@ -46,8 +46,8 @@
 <summary>手动 clone 部署</summary>
 
 ```powershell
-git clone https://github.com/Fr0zennnnnnnn/chaoxing-helper.git
-cd chaoxing-helper
+git clone https://github.com/Fr0zennnnnnnn/mooc-pilot.git
+cd mooc-pilot
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy src\config_template.ini src\config.ini
@@ -60,7 +60,7 @@ copy src\config_template.ini src\config.ini
 ## 仓库结构
 
 ```
-chaoxing-helper/
+mooc-pilot/
 ├── 一键部署.bat              创建 .venv、安装依赖、初始化配置
 ├── 开始刷课.bat              启动本地模型代理与 chaoxing.exe
 ├── requirements.txt
