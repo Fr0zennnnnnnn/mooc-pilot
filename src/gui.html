@@ -61,6 +61,7 @@
         <div><label>视频倍速（0.5 ~ 2）</label><input id="speed" type="number" step="0.5" min="0.5" max="2" value="1"></div>
         <div><label>并发章节数</label><input id="jobs" type="number" step="1" min="1" max="10" value="4"></div>
       </div>
+      <div class="chk"><input id="submit" type="checkbox"><span>答完自动提交（关闭则只保存答案、不交卷）</span></div>
       <div class="chk"><input id="use_cookies" type="checkbox"><span>使用 cookies.txt 登录（忽略账号密码）</span></div>
       <div class="chk"><input id="bank_share" type="checkbox"><span>参与众包题库（匿名上传题目结构，默认开启）</span></div>
       <div class="actions"><button class="primary" onclick="save()">保存配置</button></div>
@@ -121,6 +122,7 @@ function applyState(s){
   $('course_list').value = c.course_list || '';
   $('speed').value = c.speed || 1;
   $('jobs').value = c.jobs || 4;
+  $('submit').checked = c.submit !== false;
   $('use_cookies').checked = !!c.use_cookies;
   $('bank_share').checked = s.bank_share !== false;
   $('pwHint').textContent = c.password ? '（已填写，留空不变）' : '（未填写）';
@@ -141,7 +143,7 @@ async function refresh(){ try{ applyState(await api('/api/state')); }catch(e){} 
 async function save(){
   const body = {username:$('username').value.trim(), password:$('password').value, apikey:$('apikey').value.trim(),
     course_list:$('course_list').value.trim(), speed:parseFloat($('speed').value||'1'), jobs:parseInt($('jobs').value||'4'),
-    use_cookies:$('use_cookies').checked, bank_share:$('bank_share').checked};
+    submit:$('submit').checked, use_cookies:$('use_cookies').checked, bank_share:$('bank_share').checked};
   const r = await api('/api/config', body);
   if(r.ok){ $('password').value=''; $('apikey').value=''; applyState(r.state); toast('配置已保存'); } else toast(r.error||'保存失败');
 }

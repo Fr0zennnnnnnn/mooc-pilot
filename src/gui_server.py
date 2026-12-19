@@ -71,8 +71,8 @@ def config_path():
     return os.path.join(STATE['data'], 'config.ini')
 
 
-def read_ini():
-    """按行解析 config.ini 的 [common] 段，保留注释。"""
+def read_ini(which='common'):
+    """按行解析 config.ini 的指定段，保留注释。"""
     out = {}
     section = None
     path = config_path()
@@ -85,7 +85,7 @@ def read_ini():
         if s.startswith('[') and s.endswith(']'):
             section = s[1:-1].strip().lower()
             continue
-        if section != 'common' or not s or s.startswith(';') or s.startswith('#'):
+        if section != which or not s or s.startswith(';') or s.startswith('#'):
             continue
         if '=' in s:
             k, v = s.split('=', 1)
@@ -93,8 +93,8 @@ def read_ini():
     return out
 
 
-def write_ini(updates):
-    """只改 [common] 段中已有的键；文件不存在则用模板生成。"""
+def write_ini(updates, which='common'):
+    """只改指定段中已有的键；文件不存在则用模板生成。"""
     path = config_path()
     if not os.path.exists(path):
         tpl = os.path.join(STATE['data'], 'config_template.ini')
@@ -109,21 +109,21 @@ def write_ini(updates):
     for line in lines:
         s = line.strip()
         if s.startswith('[') and s.endswith(']'):
-            if section == 'common':
+            if section == which:
                 for k, v in updates.items():
                     if k not in seen:
                         out.append('%s = %s' % (k, v))
             section = s[1:-1].strip().lower()
             out.append(line)
             continue
-        if section == 'common' and s and not s.startswith((';', '#')) and '=' in s:
+        if section == which and s and not s.startswith((';', '#')) and '=' in s:
             k = s.split('=', 1)[0].strip()
             if k in updates:
                 out.append('%s = %s' % (k, updates[k]))
                 seen.add(k)
                 continue
         out.append(line)
-    if section == 'common':
+    if section == which:
         for k, v in updates.items():
             if k not in seen:
                 out.append('%s = %s' % (k, v))
@@ -292,6 +292,7 @@ def load_html():
 
 def api_state():
     cfg = read_ini()
+    tiku = read_ini('tiku')
     key = read_key()
     j = job_status()
     engine = os.path.join(STATE['data'], 'engine', 'main.py')
@@ -312,6 +313,7 @@ def api_state():
             'speed': cfg.get('speed', '1'),
             'jobs': cfg.get('jobs', '4'),
             'use_cookies': (cfg.get('use_cookies', 'false').lower() == 'true'),
+            'submit': (tiku.get('submit', 'false').lower() == 'true'),
         },
         'has_key': bool(key),
         'key_masked': mask(key),
@@ -398,6 +400,8 @@ class Handler(BaseHTTPRequestHandler):
                 if 'use_cookies' in b:
                     upd['use_cookies'] = 'true' if b['use_cookies'] else 'false'
                 write_ini(upd)
+                if 'submit' in b:
+                    write_ini({'submit': 'true' if b['submit'] else 'false'}, 'tiku')
                 if 'apikey' in b and str(b['apikey']).strip():
                     write_key(b['apikey'])
                 ensure_tiku_config()
