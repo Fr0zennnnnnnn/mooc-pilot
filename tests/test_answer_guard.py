@@ -2,8 +2,9 @@
 """answer_guard + vl_proxy 多采样投票 的自测（不联网、不提交）"""
 import io, json, os, sys
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, BASE)
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src')
+sys.path.insert(0, SRC)
+BASE = SRC  # 测试产生的临时文件放 src/（已被 .gitignore 的 _* 规则忽略）
 
 import answer_guard
 

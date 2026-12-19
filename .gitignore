@@ -37,3 +37,9 @@ __pycache__/
 chaoxing.exe
 课程资料文本/
 模电作业抓取/
+
+# ===== 部署/环境 =====
+.venv/
+venv/
+dist/
+*.zip

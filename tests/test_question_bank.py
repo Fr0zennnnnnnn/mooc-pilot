@@ -2,13 +2,13 @@
 """题库 + 众包同步的自测（不调任何大模型、不联网；用临时 DB 和本地端口 8791）。"""
 import os, sys, json, time, tempfile, shutil, subprocess, urllib.request
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src')
 TMP = tempfile.mkdtemp(prefix='qb_test_')
 os.environ['CX_BANK_PATH'] = os.path.join(TMP, 'bank1.db')
 os.environ['CX_SAMPLE_N'] = '3'
 os.environ['CX_BANK_FUZZY'] = '1'
 os.environ['CX_BANK_SHARE'] = '0'
-sys.path.insert(0, BASE)
+sys.path.insert(0, SRC)
 
 import question_bank as bank
 import bank_sync
@@ -146,7 +146,7 @@ ok('bank disabled: model called, nothing recorded', calls['solve'] == hr.SAMPLES
 PORT = 8791
 SRV = 'http://127.0.0.1:%d' % PORT
 srv_db = os.path.join(TMP, 'srv.db')
-proc = subprocess.Popen([sys.executable, os.path.join(BASE, 'bank_server.py'), '--host', '127.0.0.1', '--port', str(PORT), '--db', srv_db],
+proc = subprocess.Popen([sys.executable, os.path.join(SRC, 'bank_server.py'), '--host', '127.0.0.1', '--port', str(PORT), '--db', srv_db],
                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 try:
     up = False
