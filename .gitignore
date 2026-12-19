@@ -45,3 +45,5 @@ dist/
 *.zip
 gui_settings.json
 !src/gui.html
+
+!docs/preview.png
