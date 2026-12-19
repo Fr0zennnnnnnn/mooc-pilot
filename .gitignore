@@ -1,0 +1,39 @@
+# ===== 私密文件（绝不提交）=====
+apikey.txt
+*.key
+config.ini
+_s_config.ini
+cookies*.txt
+.env
+
+# ===== 个人/运行数据 =====
+*.db
+题库.db
+exam_questions.json
+exam_answers.json
+exam_final_answers.json
+exam_fill.py
+hw_answers.json
+cache*.json
+*_answers.json
+option_lookup.json
+option_img_answers.json
+option_disambig.json
+待确认题目.*
+提交记录.jsonl
+*.jsonl
+代理日志.log
+*.log
+*.log.*
+
+# ===== 抓取产物/中间文件 =====
+_*
+*.html
+*.png
+*.jpg
+*.jpeg
+__pycache__/
+*.pyc
+chaoxing.exe
+课程资料文本/
+模电作业抓取/
