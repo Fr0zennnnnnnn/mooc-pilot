@@ -28,6 +28,7 @@ option_disambig.json
 
 # ===== 抓取产物/中间文件 =====
 _*
+!engine/api/__init__.py
 *.html
 *.png
 *.jpg
