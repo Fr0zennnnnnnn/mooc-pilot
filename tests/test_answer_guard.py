@@ -61,6 +61,58 @@ def t_ledger():
     print('ledger ok')
 
 
+def t_llm_config():
+    """homework_run 的 OpenAI 兼容配置解析：config.ini / 环境变量 / 旧版变量兼容"""
+    import shutil, tempfile
+    import homework_run as HR
+    keys = ('CX_API_URL', 'CX_API_KEY', 'OPENAI_API_KEY', 'DASHSCOPE_API_KEY',
+            'CX_HW_MODEL', 'CX_TEXT_MODEL')
+    saved_env = {k: os.environ.pop(k, None) for k in keys}
+    saved_base = HR.BASE
+    saved_cwd = os.getcwd()
+    tmp = tempfile.mkdtemp(prefix='_tmp_hwcfg_', dir=BASE)
+    try:
+        os.chdir(tmp)
+        HR.BASE = tmp
+        with open(os.path.join(tmp, 'config.ini'), 'w', encoding='utf-8') as f:
+            f.write('[tiku]\nendpoint = https://api.deepseek.com/v1\nkey = sk-config\nmodel = deepseek-chat\n')
+        url, key, model = HR.resolve_api_config()
+        assert url == 'https://api.deepseek.com/v1/chat/completions', url
+        assert key == 'sk-config' and model == 'deepseek-chat', (key, model)
+
+        os.environ['CX_API_URL'] = 'https://example.com/openai/'
+        os.environ['CX_API_KEY'] = 'sk-env'
+        os.environ['CX_HW_MODEL'] = 'deepseek-reasoner'
+        url, key, model = HR.resolve_api_config()
+        assert url == 'https://example.com/openai/chat/completions', url
+        assert key == 'sk-env' and model == 'deepseek-reasoner', (key, model)
+
+        for k in keys:
+            os.environ.pop(k, None)
+        os.remove(os.path.join(tmp, 'config.ini'))
+        with open(os.path.join(tmp, 'apikey.txt'), 'w', encoding='utf-8') as f:
+            f.write('sk-file\n')
+        os.environ['DASHSCOPE_API_KEY'] = 'sk-legacy'
+        os.environ['CX_TEXT_MODEL'] = 'legacy-model'
+        url, key, model = HR.resolve_api_config()
+        assert url == HR.DEFAULT_API_URL, url
+        assert key == 'sk-legacy' and model == 'legacy-model', (key, model)
+
+        os.environ['CX_API_URL'] = 'https://x.test/v1/chat/completions'
+        url, _, _ = HR.resolve_api_config()
+        assert url == 'https://x.test/v1/chat/completions', url
+        print('llm config ok')
+    finally:
+        os.chdir(saved_cwd)
+        HR.BASE = saved_base
+        shutil.rmtree(tmp, ignore_errors=True)
+        for k in keys:
+            if saved_env[k] is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = saved_env[k]
+
+
 def t_proxy_vote():
     """把 ask() 换成假函数，验证 solve_question 的投票与低置信度分支"""
     import vl_proxy as P
@@ -107,5 +159,6 @@ if __name__ == '__main__':
     t_consensus()
     t_rules()
     t_ledger()
+    t_llm_config()
     t_proxy_vote()
     print('ALL OK')

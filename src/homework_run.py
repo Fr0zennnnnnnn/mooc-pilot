@@ -15,10 +15,12 @@ v2 优化（针对形势与政策作业 86 分 / 4 道自信错题的复盘）�
   4) 复核阶段（verify）：对每题再用独立的一次调用做“审题复核老师”，给题目+选项+参考答案+参考原文，
      要求逐项核对是否漏选/多选/看反；若 disagree -> 置信度降 low 并记录复核建议。
 
-环境变量：
+环境变量（也可在 config.ini 的 [tiku] 段配置 endpoint / key / model）：
   CX_SAMPLE_N=3            每题独立采样次数
   CX_LOW_CONF_ACTION=skip|best
-  CX_HW_MODEL=qwen-plus
+  CX_HW_MODEL=...          文本模型名；兼容 CX_TEXT_MODEL，默认取 [tiku] model
+  CX_API_URL=...           OpenAI 兼容接口地址；可写到 /v1，也可写完整 /chat/completions；默认取 [tiku] endpoint
+  CX_API_KEY=...           API Key；兼容 OPENAI_API_KEY / DASHSCOPE_API_KEY，也可放同目录 apikey.txt
   CX_HW_MATERIALS=1        0 关闭课程资料检索增强
   CX_HW_VERIFY=1           0 关闭复核阶段
   CX_BANK=1                0 关闭本地题库（命中免调模型；作答后自动入库）
@@ -43,8 +45,8 @@ except Exception:
     bank = None
 
 COOKIE_PATH = os.path.join(BASE, 'cookies.txt')
-API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
-MODEL = os.environ.get('CX_HW_MODEL', 'qwen-plus')
+DEFAULT_API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+DEFAULT_MODEL = 'qwen-plus'
 TEMS = [0.0, 0.7, 1.0, 0.5, 0.9]
 SAMPLES = max(1, min(5, int(os.environ.get('CX_SAMPLE_N', '3') or 3)))
 LOW_ACTION = (os.environ.get('CX_LOW_CONF_ACTION') or 'skip').strip().lower()
@@ -55,11 +57,77 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 NEG_WORDS = ('不属于', '不正确', '不符合', '不包括', '不是', '错误', '有误', '除外', '不能', '说法错')
 
 
+def _read_tiku_ini():
+    out = {}
+    for path in (os.path.join(BASE, 'config.ini'), os.path.join(os.getcwd(), 'config.ini')):
+        if not os.path.isfile(path):
+            continue
+        section = None
+        try:
+            for line in open(path, encoding='utf-8', errors='replace'):
+                s = line.strip()
+                if s.startswith('[') and s.endswith(']'):
+                    section = s[1:-1].strip().lower()
+                    continue
+                if section == 'tiku' and s and not s.startswith((';', '#')) and '=' in s:
+                    k, v = s.split('=', 1)
+                    out[k.strip()] = v.strip()
+        except OSError:
+            continue
+        if out:
+            break
+    return out
+
+
+def _normalize_chat_url(url):
+    u = (url or '').strip().rstrip('/')
+    if not u:
+        return ''
+    return u if u.endswith('/chat/completions') else u + '/chat/completions'
+
+
+def _env_key():
+    for name in ('CX_API_KEY', 'OPENAI_API_KEY', 'DASHSCOPE_API_KEY'):
+        k = (os.environ.get(name) or '').strip()
+        if k:
+            return k
+    return ''
+
+
+def _file_key():
+    try:
+        return open(os.path.join(BASE, 'apikey.txt'), encoding='utf-8').read().strip()
+    except OSError:
+        return ''
+
+
+def resolve_api_config():
+    """解析 OpenAI 兼容接口配置：环境变量优先，其次 config.ini [tiku]，最后旧版默认值。"""
+    ini = _read_tiku_ini()
+    env_url = _normalize_chat_url(os.environ.get('CX_API_URL'))
+    ini_url = _normalize_chat_url(ini.get('endpoint'))
+    env_model = (os.environ.get('CX_HW_MODEL') or os.environ.get('CX_TEXT_MODEL') or '').strip()
+    if env_url:
+        url = env_url
+        key = _env_key() or _file_key()
+        model = env_model or DEFAULT_MODEL
+    elif ini_url:
+        url = ini_url
+        key = (ini.get('key') or '').strip() or _env_key() or _file_key()
+        model = env_model or (ini.get('model') or '').strip() or DEFAULT_MODEL
+    else:
+        url = DEFAULT_API_URL
+        key = _env_key() or (ini.get('key') or '').strip() or _file_key()
+        model = env_model or (ini.get('model') or '').strip() or DEFAULT_MODEL
+    return url, key, model
+
+
 def load_key():
-    k = (os.environ.get('DASHSCOPE_API_KEY') or '').strip()
-    if k:
-        return k
-    return open(os.path.join(BASE, 'apikey.txt'), encoding='utf-8').read().strip()
+    return resolve_api_config()[1]
+
+
+def model_name():
+    return resolve_api_config()[2]
 
 
 def log(*a):
@@ -80,11 +148,11 @@ def fetch_html(url, headers=None, timeout=40):
 
 
 def api_call(body, timeout=120, retries=3):
-    key = load_key()
+    url, key, _ = resolve_api_config()
     last = ''
     for i in range(retries):
         try:
-            req = urllib.request.Request(API_URL, data=json.dumps(body).encode('utf-8'),
+            req = urllib.request.Request(url, data=json.dumps(body).encode('utf-8'),
                                          headers={'Content-Type': 'application/json',
                                                   'Authorization': 'Bearer ' + key})
             with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -179,7 +247,7 @@ def _solve_once(q, i, hits=None, extra=''):
     user = build_user_prompt(q, hits)
     if extra:
         user += '\n' + extra
-    body = {'model': MODEL, 'temperature': TEMS[i % len(TEMS)], 'messages': [
+    body = {'model': model_name(), 'temperature': TEMS[i % len(TEMS)], 'messages': [
         {'role': 'system', 'content': sys_msg},
         {'role': 'user', 'content': user}]}
     txt = api_call(body)
@@ -202,7 +270,7 @@ def _verify_once(q, hits, cand_disp):
                '只输出一行 JSON：同意则 {"Verdict":"agree"}；不同意则 '
                '{"Verdict":"disagree","Answer":["A","C"],"Reason":"一句话原因"}。' % qtype_cn)
     user = build_user_prompt(q, hits) + '\n\n参考答案：' + ''.join(cand_disp) + '\n请复核。'
-    body = {'model': MODEL, 'temperature': 0.0, 'messages': [
+    body = {'model': model_name(), 'temperature': 0.0, 'messages': [
         {'role': 'system', 'content': sys_msg},
         {'role': 'user', 'content': user}]}
     txt = api_call(body)
