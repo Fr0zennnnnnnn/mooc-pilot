@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """超星“微课”(microCourse / 速课) 任务点完成。
 
-背景：chaoxing.exe 只支持 video/document，遇到 microCourse 会报 Unknown card type 并跳过，
+背景：旧版刷课引擎只支持 video/document，遇到 microCourse 会报 Unknown card type 并跳过，
       导致课程任务点刷不满（例如 6/10），作业/考试被“章节任务点未达标”拦截。
 
 原理（2026-12 实测）：

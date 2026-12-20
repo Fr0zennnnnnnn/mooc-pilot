@@ -1,7 +1,16 @@
 # -*- coding: utf-8 -*-
-""""选项是图片"的章节测验题：选项图地址来自 fetch_works.py 抓的 _works_all.json。
-流程：qwen-vl-ocr 逐张转写题干图/选项图 -> 拼成文字题 -> qwen-plus 文本推理给字母。
-结果写 option_img_answers.json（按题 id）与 option_lookup.json（代理查表用）。"""
+"""“选项是图片”的章节测验题：选项图地址来自 fetch_works.py 抓的 _works_all.json。
+流程：支持图像输入的模型逐张转写题干图/选项图 -> 拼成文字题 -> 文本模型推理给字母。
+结果写 option_img_answers.json（按题 id）与 option_lookup.json（代理查表用）。
+
+配置（均为 OpenAI 兼容接口；环境变量优先，其次 config.ini [tiku]，最后保留旧版默认值）：
+  OCR：CX_VL_API_URL / CX_VL_API_KEY / CX_OCR_MODEL（也可用 CX_OCR_API_URL / CX_OCR_API_KEY）
+       对应 config.ini 的 ocr_endpoint / ocr_key / ocr_model
+  文本：CX_API_URL / CX_API_KEY / CX_HW_MODEL 或 CX_TEXT_MODEL
+       对应 config.ini 的 endpoint / key / model
+  兼容旧变量：OPENAI_API_KEY、DASHSCOPE_API_KEY、CX_VL_MODEL；Key 也可放同目录 apikey.txt
+  注意：OCR 需要支持图像输入的模型，纯文本模型无法识图。
+"""
 import os, re, json, time, base64, hashlib, urllib.request, threading, sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -16,20 +25,99 @@ LOOKUP = os.path.join(BASE, 'option_lookup.json')
 WORKS = os.path.join(BASE, '_works_all.json')
 LOG = os.path.join(BASE, 'chaoxing.log')
 
-def _load_key():
-    k = (os.environ.get('DASHSCOPE_API_KEY') or '').strip()
-    if k:
-        return k
+DEFAULT_API_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
+DEFAULT_OCR_MODEL = 'qwen-vl-ocr'
+DEFAULT_SOLVER_MODEL = 'qwen-plus'
+
+
+def _read_tiku_ini():
+    out = {}
+    for path in (os.path.join(BASE, 'config.ini'), os.path.join(os.getcwd(), 'config.ini')):
+        if not os.path.isfile(path):
+            continue
+        section = None
+        try:
+            for line in open(path, encoding='utf-8', errors='replace'):
+                s = line.strip()
+                if s.startswith('[') and s.endswith(']'):
+                    section = s[1:-1].strip().lower()
+                    continue
+                if section == 'tiku' and s and not s.startswith((';', '#')) and '=' in s:
+                    k, v = s.split('=', 1)
+                    out[k.strip()] = v.strip()
+        except OSError:
+            continue
+        if out:
+            break
+    return out
+
+
+def _normalize_chat_url(url):
+    u = (url or '').strip().rstrip('/')
+    if not u:
+        return ''
+    return u if u.endswith('/chat/completions') else u + '/chat/completions'
+
+
+def _first_env(names):
+    for name in names:
+        v = (os.environ.get(name) or '').strip()
+        if v:
+            return v
+    return ''
+
+
+def _file_key():
     try:
         return open(os.path.join(BASE, 'apikey.txt'), encoding='utf-8').read().strip()
     except OSError:
         return ''
 
 
-KEY = _load_key()
-URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'
-OCR_MODEL = 'qwen-vl-ocr'
-SOLVER_MODEL = 'qwen-plus'
+def resolve_solver_config():
+    """文本推理模型配置。"""
+    ini = _read_tiku_ini()
+    env_url = _normalize_chat_url(os.environ.get('CX_API_URL'))
+    ini_url = _normalize_chat_url(ini.get('endpoint'))
+    env_key = _first_env(('CX_API_KEY', 'OPENAI_API_KEY', 'DASHSCOPE_API_KEY'))
+    file_key = _file_key()
+    env_model = _first_env(('CX_SOLVER_MODEL', 'CX_TEXT_MODEL', 'CX_HW_MODEL'))
+    if env_url:
+        url = env_url
+        key = env_key or file_key
+        model = env_model or DEFAULT_SOLVER_MODEL
+    elif ini_url:
+        url = ini_url
+        key = (ini.get('key') or '').strip() or env_key or file_key
+        model = env_model or (ini.get('model') or '').strip() or DEFAULT_SOLVER_MODEL
+    else:
+        url = DEFAULT_API_URL
+        key = env_key or (ini.get('key') or '').strip() or file_key
+        model = env_model or (ini.get('model') or '').strip() or DEFAULT_SOLVER_MODEL
+    return url, key, model
+
+
+def resolve_ocr_config():
+    """图像 OCR 模型配置；未单独配置 OCR 接口时复用文本接口的地址和 Key。"""
+    ini = _read_tiku_ini()
+    env_ocr_url = _normalize_chat_url(os.environ.get('CX_VL_API_URL') or os.environ.get('CX_OCR_API_URL'))
+    ini_ocr_url = _normalize_chat_url(ini.get('ocr_endpoint'))
+    ocr_env_key = _first_env(('CX_VL_API_KEY', 'CX_OCR_API_KEY'))
+    common_env_key = _first_env(('CX_API_KEY', 'OPENAI_API_KEY', 'DASHSCOPE_API_KEY'))
+    file_key = _file_key()
+    if env_ocr_url:
+        url = env_ocr_url
+        key = ocr_env_key or common_env_key or file_key
+    elif ini_ocr_url:
+        url = ini_ocr_url
+        key = (ini.get('ocr_key') or '').strip() or ocr_env_key or common_env_key or file_key
+    else:
+        url, key, _ = resolve_solver_config()
+    model = (_first_env(('CX_OCR_MODEL', 'CX_VL_MODEL')) or
+             (ini.get('ocr_model') or '').strip() or DEFAULT_OCR_MODEL)
+    return url, key, model
+
+
 # 多次采样投票：独立采样 SOLVER_SAMPLES 次，一致才算高置信
 SOLVER_SAMPLES = max(1, min(5, int(os.environ.get('CX_SAMPLE_N', '3') or 3)))
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -74,12 +162,13 @@ def data_url(fn):
     return 'data:image/png;base64,' + base64.b64encode(open(fn, 'rb').read()).decode()
 
 
-def api_call(body, timeout=180, retries=3):
+def api_call(body, timeout=180, retries=3, role='text'):
+    url, key, _ = resolve_ocr_config() if role == 'ocr' else resolve_solver_config()
     last = ''
     for i in range(retries):
         try:
-            req = urllib.request.Request(URL, data=json.dumps(body).encode('utf-8'),
-                                         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + KEY})
+            req = urllib.request.Request(url, data=json.dumps(body).encode('utf-8'),
+                                         headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
             resp = json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode('utf-8'))
             return resp['choices'][0]['message']['content']
         except Exception as e:
@@ -93,10 +182,11 @@ def ocr_one(url):
     if name in ocr_cache:
         return ocr_cache[name]
     fn = fetch_img(url)
-    body = {'model': OCR_MODEL, 'messages': [{'role': 'user', 'content': [
+    ocr_model = resolve_ocr_config()[2]
+    body = {'model': ocr_model, 'messages': [{'role': 'user', 'content': [
         {'type': 'image_url', 'image_url': {'url': data_url(fn)}},
         {'type': 'text', 'text': '请把图中内容完整转写出来（数学公式用 LaTeX），只输出内容本身，不要解释。'}]}]}
-    txt = api_call(body, timeout=120).strip()
+    txt = api_call(body, timeout=120, role='ocr').strip()
     with mutex:
         ocr_cache[name] = txt
         json.dump(ocr_cache, open(OCR_CACHE, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -137,10 +227,11 @@ def _solve_once(question, qtype, i):
     qtype_cn = '多选题（可能有两个或以上正确选项）' if qtype == 'multiple' else '单选题（只有一个正确选项）'
     sys_msg = ('你是严谨的大学线性代数助教。先自己运算推理，再给出正确选项。这是%s。'
                '最后必须以一行 JSON 结束：{"Answer":["A"]}（多选如 ["A","C"]）。' % qtype_cn)
-    body = {'model': SOLVER_MODEL, 'temperature': TEMPS[i % len(TEMPS)], 'messages': [
+    solver_model = resolve_solver_config()[2]
+    body = {'model': solver_model, 'temperature': TEMPS[i % len(TEMPS)], 'messages': [
         {'role': 'system', 'content': sys_msg},
         {'role': 'user', 'content': question}]}
-    txt = api_call(body, timeout=180)
+    txt = api_call(body, timeout=180, role='text')
     ms = re.findall(r'\{[^{}]*"Answer"[^{}]*\}', txt, re.S)
     letters = []
     if ms:

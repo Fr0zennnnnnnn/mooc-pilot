@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""自己提交超星章节测验（绕过 chaoxing.exe 的选项映射 bug 和填空字段 bug）"""
+"""自己提交超星章节测验（绕过旧版刷课引擎的选项映射 bug 和填空字段 bug）"""
 import os, re, json, html as htmlmod, time, sys, urllib.parse
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)

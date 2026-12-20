@@ -113,6 +113,68 @@ def t_llm_config():
                 os.environ[k] = saved_env[k]
 
 
+def t_img_llm_config():
+    """answer_option_imgs 的 OCR / 文本两套 OpenAI 兼容配置解析"""
+    import shutil, tempfile
+    import answer_option_imgs as AI
+    keys = ('CX_API_URL', 'CX_API_KEY', 'OPENAI_API_KEY', 'DASHSCOPE_API_KEY',
+            'CX_HW_MODEL', 'CX_TEXT_MODEL', 'CX_SOLVER_MODEL',
+            'CX_VL_API_URL', 'CX_VL_API_KEY', 'CX_OCR_API_URL', 'CX_OCR_API_KEY',
+            'CX_OCR_MODEL', 'CX_VL_MODEL')
+    saved_env = {k: os.environ.pop(k, None) for k in keys}
+    saved_base = AI.BASE
+    saved_cwd = os.getcwd()
+    tmp = tempfile.mkdtemp(prefix='_tmp_imgcfg_', dir=BASE)
+    try:
+        os.chdir(tmp)
+        AI.BASE = tmp
+        with open(os.path.join(tmp, 'config.ini'), 'w', encoding='utf-8') as f:
+            f.write('[tiku]\n'
+                    'endpoint = https://api.deepseek.com/v1\n'
+                    'key = sk-text\n'
+                    'model = deepseek-chat\n'
+                    'ocr_endpoint = https://vision.example.com/v1\n'
+                    'ocr_key = sk-vision\n'
+                    'ocr_model = vision-ocr-model\n')
+        s = AI.resolve_solver_config()
+        assert s == ('https://api.deepseek.com/v1/chat/completions', 'sk-text', 'deepseek-chat'), s
+        o = AI.resolve_ocr_config()
+        assert o == ('https://vision.example.com/v1/chat/completions', 'sk-vision', 'vision-ocr-model'), o
+
+        os.environ['CX_API_URL'] = 'https://example.com/openai/'
+        os.environ['CX_API_KEY'] = 'sk-env'
+        os.environ['CX_TEXT_MODEL'] = 'deepseek-reasoner'
+        os.environ['CX_VL_API_URL'] = 'https://vision2.example.com/v1'
+        os.environ['CX_VL_API_KEY'] = 'sk-v2'
+        os.environ['CX_OCR_MODEL'] = 'my-vl'
+        s = AI.resolve_solver_config()
+        assert s == ('https://example.com/openai/chat/completions', 'sk-env', 'deepseek-reasoner'), s
+        o = AI.resolve_ocr_config()
+        assert o == ('https://vision2.example.com/v1/chat/completions', 'sk-v2', 'my-vl'), o
+
+        for k in keys:
+            os.environ.pop(k, None)
+        os.remove(os.path.join(tmp, 'config.ini'))
+        with open(os.path.join(tmp, 'apikey.txt'), 'w', encoding='utf-8') as f:
+            f.write('sk-file\n')
+        os.environ['DASHSCOPE_API_KEY'] = 'sk-legacy'
+        os.environ['CX_VL_MODEL'] = 'legacy-vl'
+        s = AI.resolve_solver_config()
+        assert s == (AI.DEFAULT_API_URL, 'sk-legacy', AI.DEFAULT_SOLVER_MODEL), s
+        o = AI.resolve_ocr_config()
+        assert o == (AI.DEFAULT_API_URL, 'sk-legacy', 'legacy-vl'), o
+        print('img llm config ok')
+    finally:
+        os.chdir(saved_cwd)
+        AI.BASE = saved_base
+        shutil.rmtree(tmp, ignore_errors=True)
+        for k in keys:
+            if saved_env[k] is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = saved_env[k]
+
+
 def t_proxy_vote():
     """把 ask() 换成假函数，验证 solve_question 的投票与低置信度分支"""
     import vl_proxy as P
@@ -160,5 +222,6 @@ if __name__ == '__main__':
     t_rules()
     t_ledger()
     t_llm_config()
+    t_img_llm_config()
     t_proxy_vote()
     print('ALL OK')
