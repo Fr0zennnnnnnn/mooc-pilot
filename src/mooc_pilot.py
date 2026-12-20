@@ -35,8 +35,15 @@ def data_dir():
 
 def _ensure_stdio():
     log = os.environ.get('MOOC_LOG')
+    if log:
+        try:
+            stream = open(log, 'a', encoding='utf-8', buffering=1)
+            sys.stdout = stream
+            sys.stderr = stream
+        except Exception:
+            pass
     if sys.stdout is None:
-        sys.stdout = open(log or os.devnull, 'a', encoding='utf-8', buffering=1)
+        sys.stdout = open(os.devnull, 'a', encoding='utf-8', buffering=1)
     if sys.stderr is None:
         sys.stderr = sys.stdout
     for s in (sys.stdout, sys.stderr):

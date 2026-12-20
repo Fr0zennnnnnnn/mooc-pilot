@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives: font mapping table and template placeholders"
+paths = [
+  '''engine/resource/font_map_table\.json''',
+  '''src/config_template\.ini''',
+  '''docs/preview\.png''',
+]

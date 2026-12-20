@@ -117,8 +117,11 @@ python question_bank.py export out.md
 ```powershell
 python tests\test_answer_guard.py
 python tests\test_question_bank.py
-powershell -ExecutionPolicy Bypass -File build_win.ps1   # 重新打包桌面版
+# 重新打包桌面版：固定依赖 -- requirements.lock，打包配置 -- mooc-pilot.spec
+powershell -ExecutionPolicy Bypass -File build_win.ps1
 ```
+
+打包流程会自动校验产物（禁止夹带 `config.ini`、`apikey.txt`、cookies、`*.db`、日志或 `data/`），生成 `dist\SHA256SUMS`，并对解压后的发布包做干净目录冒烟测试。推送 `v*` 标签或手动触发 `release-integrity` workflow 时会重新构建、运行测试与 gitleaks 扫描、生成校验和并附加 GitHub 构建来源证明。
 
 ## 说明
 

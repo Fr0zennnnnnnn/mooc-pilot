@@ -1,30 +1,29 @@
-# 构建 Windows 桌面版（需要已安装 requirements 与 pyinstaller）
+# 构建 Windows 桌面版（需要已安装 requirements.lock 与 pyinstaller）
 # 用法：powershell -ExecutionPolicy Bypass -File build_win.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
-if (-not (Test-Path '.venv\Scripts\python.exe')) { python -m venv .venv }
-$py = '.venv\Scripts\python.exe'
-& $py -m pip install -r requirements.txt pyinstaller
-$mods = Get-ChildItem 'src\*.py' | Where-Object { $_.BaseName -match '^[A-Za-z_][A-Za-z0-9_]*$' -and $_.Name -ne 'mooc_pilot.py' }
-$stage = Join-Path $PSScriptRoot 'build\src_bundle'
-if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-New-Item -ItemType Directory -Force $stage | Out-Null
-Get-ChildItem 'src' -File | Where-Object {
-  $_.Name -notin @('config.ini','apikey.txt','cookies.txt','gui_settings.json') -and
-  $_.Extension -notin @('.db','.log','.jsonl','.zip') -and
-  $_.Name -notmatch '^(cookies|_)'
-} | Copy-Item -Destination $stage
-$args = @('-m', 'PyInstaller', '--noconfirm', '--onedir', '--windowed', '--name', 'mooc-pilot',
-  '--distpath', 'dist\win', '--workpath', 'build', '--specpath', 'build',
-  '--paths', (Resolve-Path 'src').Path, '--paths', (Resolve-Path 'engine').Path,
-  '--add-data', ($stage + ';src'),
-  '--add-data', ((Resolve-Path 'engine').Path + ';engine'),
-  '--collect-submodules', 'api',
-  '--collect-all', 'playwright', '--collect-all', 'cv2', '--collect-all', 'pypdf',
-  '--collect-all', 'bs4', '--collect-all', 'PIL', '--collect-all', 'fontTools',
-  '--collect-submodules', 'cryptography')
-foreach ($m in $mods) { $args += @('--hidden-import', $m.BaseName) }
-foreach ($m in @('tqdm','loguru','openai','httpx','pyaes','tenacity','lxml','requests','fontTools','typing_extensions')) { $args += @('--hidden-import', $m) }
-$args += 'src\mooc_pilot.py'
-& $py @args
+
+if ($env:MOOC_PYTHON) {
+  $py = $env:MOOC_PYTHON
+} else {
+  if (-not (Test-Path '.venv\Scripts\python.exe')) { python -m venv .venv }
+  $py = '.venv\Scripts\python.exe'
+  & $py -m pip install -r requirements.lock
+  if ($LASTEXITCODE -ne 0) { throw 'pip install failed' }
+}
+
+& $py scripts\stage_runtime.py
+if ($LASTEXITCODE -ne 0) { throw 'staging failed' }
+& $py -m PyInstaller --noconfirm --distpath dist\win --workpath build mooc-pilot.spec
+if ($LASTEXITCODE -ne 0) { throw 'PyInstaller build failed' }
+& $py scripts\verify_package.py dist\win\mooc-pilot
+if ($LASTEXITCODE -ne 0) { throw 'app directory verification failed' }
+& $py scripts\package_release.py --app-dir dist\win\mooc-pilot --out dist\mooc-pilot-v1.0.0-win64.zip
+if ($LASTEXITCODE -ne 0) { throw 'zip packaging failed' }
+& $py scripts\verify_package.py dist\mooc-pilot-v1.0.0-win64.zip
+if ($LASTEXITCODE -ne 0) { throw 'zip verification failed' }
+if (-not $env:MOOC_SKIP_SMOKE) {
+  & $py scripts\smoke_test.py --zip dist\mooc-pilot-v1.0.0-win64.zip
+  if ($LASTEXITCODE -ne 0) { throw 'smoke test failed' }
+}
 Write-Host '完成：dist\win\mooc-pilot\mooc-pilot.exe'
