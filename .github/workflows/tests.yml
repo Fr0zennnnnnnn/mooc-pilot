@@ -18,8 +18,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.lock
       - name: answer_guard tests
         run: python tests/test_answer_guard.py
       - name: question_bank tests
         run: python tests/test_question_bank.py
+      - name: license audit
+        run: python scripts/audit_licenses.py
