@@ -1,0 +1,122 @@
+name: release-integrity
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  license-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies and audit tools
+        run: |
+          python -m pip install -r requirements.lock
+          python -m pip install pip-audit pip-licenses
+      - name: Static GPL-3.0 engine license checks
+        run: python scripts/audit_licenses.py
+      - name: Dependency vulnerability audit
+        run: pip-audit -r requirements.lock
+      - name: Dependency license inventory
+        run: pip-licenses --format=json --output-file licenses.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: license-audit
+          path: licenses.json
+
+  build-windows:
+    needs: [ secret-scan, license-audit ]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        run: python -m pip install -r requirements.lock
+      - name: Run tests
+        run: |
+          python tests/test_answer_guard.py
+          python tests/test_question_bank.py
+      - name: Stage whitelisted runtime files
+        run: python scripts/stage_runtime.py
+      - name: Build with checked-in PyInstaller spec
+        run: python -m PyInstaller --noconfirm --distpath dist\win --workpath build mooc-pilot.spec
+      - name: Verify app directory (hard post-build assertions)
+        run: python scripts/verify_package.py dist\win\mooc-pilot
+      - name: Package deterministic release zip and SHA256SUMS
+        run: python scripts/package_release.py --app-dir dist\win\mooc-pilot --out dist\mooc-pilot-v1.0.0-win64.zip
+      - name: Verify release zip
+        run: python scripts/verify_package.py dist\mooc-pilot-v1.0.0-win64.zip
+      - name: Clean-folder smoke test
+        run: python scripts/smoke_test.py --zip dist\mooc-pilot-v1.0.0-win64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            dist/mooc-pilot-v1.0.0-win64.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish-release:
+    needs: build-windows
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: dist
+      - name: Verify SHA256SUMS
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS
+      - id: attest
+        name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/mooc-pilot-v1.0.0-win64.zip
+      - name: Copy attestation bundle
+        run: cp "${{ steps.attest.outputs.bundle-path }}" dist/mooc-pilot-v1.0.0-win64.zip.intoto.jsonl
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: |
+            dist/mooc-pilot-v1.0.0-win64.zip
+            dist/SHA256SUMS
+            dist/mooc-pilot-v1.0.0-win64.zip.intoto.jsonl
+          overwrite_files: true
+          fail_on_unmatched_files: true
